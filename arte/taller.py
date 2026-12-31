@@ -7,7 +7,7 @@ from mathutils import Matrix, Vector
 PI = math.pi; W = PI / 2
 # materiales: los P* se pintan con el color del bando, T con el color del dueño del edificio, E* alumbran
 MATS = ['P0', 'P1', 'P2', 'P3', 'BL', 'DK', 'RB', 'MT', 'LT', 'GL', 'SK', 'BO', 'GN', 'OR', 'RJ', 'T0', 'T1', 'T2', 'E0', 'E1', 'E2',
-        'CO', 'CO2', 'MU', 'MU2', 'MU3', 'TE', 'TE2', 'MA', 'MA2', 'AS', 'AS2', 'TR', 'H0', 'H1', 'H2', 'H3', 'RO', 'RO2', 'NI', 'CA', 'CAF', 'AZ', 'VE', 'AM', 'PJ']
+        'CO', 'CO2', 'MU', 'MU2', 'MU3', 'TE', 'TE2', 'MA', 'MA2', 'AS', 'AS2', 'TR', 'H0', 'H1', 'H2', 'H3', 'RO', 'RO2', 'NI', 'CA', 'CAF', 'AZ', 'VE', 'AM', 'PJ', 'E3', 'CZ', 'CR1', 'CR2', 'CR3']
 MI = {m: i for i, m in enumerate(MATS)}
 def rot(rx, ry, rz): return Matrix.Rotation(rx, 3, 'X') @ Matrix.Rotation(ry, 3, 'Y') @ Matrix.Rotation(rz, 3, 'Z')
 class Capa:
