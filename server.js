@@ -1,12 +1,12 @@
 // Frente Istmo - servidor propio: entrega el juego y conecta a los jugadores por WebSocket.
 const http = require('http'), fs = require('fs'), path = require('path'), crypto = require('crypto'), { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 3000, DIR = path.join(__dirname, 'public');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.mp3': 'audio/mpeg', '.webmanifest': 'application/manifest+json' };
 const srv = http.createServer((q, r) => {
   let p; try { p = decodeURIComponent(q.url.split('?')[0]); } catch (e) { r.writeHead(400); return r.end(); }
   if (p === '/salud') return r.end('ok'); const f = path.join(DIR, p === '/' ? 'index.html' : p);
   if (!f.startsWith(DIR + path.sep)) { r.writeHead(403); return r.end(); }
-  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end('No existe'); } r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' }); r.end(d); });
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end('No existe'); } if (f.endsWith('index.html')) d = String(d).replace('<meta name="apple-mobile-web-app-capable"', '<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icono-180.png">\n$&'); r.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': /\.(mp3|png)$/.test(f) ? 'max-age=86400' : 'no-cache' }); r.end(d); });
 });
 const rooms = new Map(), wss = new WebSocketServer({ server: srv, path: '/ws', maxPayload: 8192 });
 const say = (c, o) => { if (c.readyState === 1 && c.bufferedAmount < 262144) c.send(JSON.stringify(o)); };

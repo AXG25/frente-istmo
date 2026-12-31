@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Estado de Frente Istmo</title>
+<style>body{background:#1d231a;color:#f4efdc;font:18px/1.5 system-ui,sans-serif;margin:0;padding:24px;max-width:34em}h1{font-size:26px;margin:0 0 12px}p{margin:8px 0}a{color:#f4b73c}</style></head>
+<body><h1>Estado de Frente Istmo</h1><p id="a">Servidor: comprobando</p><p id="b">Sonidos: comprobando</p><p id="c">Conexión en línea: comprobando</p><p><a href="./">Ir al juego</a></p>
+<script>
+const $ = i => document.getElementById(i), pon = (i, t) => $(i).textContent = t;
+fetch('salud').then(r => r.text()).then(t => pon('a', t === 'ok' ? 'Servidor: funciona' : 'Servidor: no responde bien')).catch(() => pon('a', 'Servidor: no responde'));
+const S = ['alarma', 'ametra', 'avion', 'canon', 'captura', 'explosion', 'fase_atacar', 'fase_mover', 'fase_rival', 'fusil', 'impacto', 'misil', 'motor', 'no', 'obus', 'orden', 'pasos', 'pierde', 'remo', 'toque', 'viento'];
+Promise.all(S.map(n => fetch('snd/' + n + '.mp3').then(async r => r.ok && (await r.arrayBuffer()).byteLength > 1000).catch(() => false))).then(v => { const n = v.filter(Boolean).length; pon('b', n === S.length ? 'Sonidos: los ' + n + ' cargan' : 'Sonidos: cargan ' + n + ' de ' + S.length); });
+// Dos jugadores de prueba entran a la misma sala y uno le escribe al otro.
+const sala = 'estado-' + Math.random().toString(36).slice(2, 10), t0 = performance.now(); let listo = false;
+const abre = () => new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws');
+const A = abre(); A.onopen = () => A.send(JSON.stringify({ j: sala }));
+A.onmessage = e => { const m = JSON.parse(e.data); if (m.a) { const B = abre(); B.onopen = () => { B.send(JSON.stringify({ j: sala })); B.send(JSON.stringify({ p: sala, d: { hola: 1 } })); }; } if (m.d && m.d.hola) { listo = true; pon('c', 'Conexión en línea: funciona, el mensaje llegó en ' + Math.round(performance.now() - t0) + ' ms'); } };
+setTimeout(() => { if (!listo) pon('c', 'Conexión en línea: no responde'); }, 10000);
+</script></body></html>
