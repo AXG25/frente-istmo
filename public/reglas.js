@@ -47,9 +47,9 @@ const T = {
 };
 const EDIF = 'cFAPH', RENTA = 40, FIJO = 80, BOMBA = { cd: 4, d: 4, n: 'Bombardeo' };
 const FAC = {
-  istmo: { n: 'Liga del Istmo',   c: '#f08a24', p: ['#8f8259', '#6f6745', '#a89a6e'], d: 'Soldados pegan 15% más', k: ['soldado'] },
-  norte: { n: 'Directorio Norte', c: '#4c8fd6', p: ['#5a6e7d', '#45565f', '#74889a'], d: 'Tanques pegan 15% más', k: ['tanque'] },
-  flota: { n: 'Flota Libre',      c: '#c8443c', p: ['#77504a', '#5a3d3a', '#93685f'], d: 'Barcos y aviones pegan 15% más', k: ['avion', 'lancha', 'destructor'] }
+  istmo: { n: 'Liga del Istmo',   c: '#f08a24', p: ['#d9661f', '#5f4434', '#ffab4a', '#8f8260'], d: 'Soldados pegan 15% más', k: ['soldado'] },
+  norte: { n: 'Directorio Norte', c: '#4c8fd6', p: ['#2f6fc4', '#2c405e', '#6fb2f5', '#75828f'], d: 'Tanques pegan 15% más', k: ['tanque'] },
+  flota: { n: 'Flota Libre',      c: '#c8443c', p: ['#bf3a34', '#53302f', '#f07f6a', '#857666'], d: 'Barcos y aviones pegan 15% más', k: ['avion', 'lancha', 'destructor'] }
 };
 // media parte norte; la otra mitad es giro (rot) o espejo (mir). Filas pares 13, impares 12.
 const MAPS = {
@@ -185,7 +185,7 @@ function aiMove(S, s, lvl, emit, mode) {
 
 // ---------- Campaña ----------
 const CAMP = [
-  { t: 'Primer desembarco', map: 'olmedo', txt: 'El Directorio Norte cerró el canal de madrugada. La Liga del Istmo te da un pelotón y doce rondas para abrir paso.', obj: 'Captura 3 depósitos en 14 rondas', tip: 'Un soldado captura si termina dos turnos seguidos sobre el edificio.', goal: { k: 'tomar', c: 3, T: 14 }, tut: 1, only: ['soldado', 'tanque'], ai: 'guardia', lvl: 0, cash: [100, 0], inc: [1, 0], bomb: [0, 0], par: [7, 10],
+  { t: 'Primer desembarco', map: 'olmedo', txt: 'El Directorio Norte cerró el canal de madrugada. La Liga del Istmo te da un pelotón y catorce rondas para abrir paso.', obj: 'Captura 3 depósitos en 14 rondas', tip: 'Un soldado captura si termina dos turnos seguidos sobre el edificio.', goal: { k: 'tomar', c: 3, T: 14 }, tut: 1, only: ['soldado', 'tanque'], ai: 'guardia', lvl: 0, cash: [100, 0], inc: [1, 0], bomb: [0, 0], par: [7, 10],
     units: [[0, 'soldado', 10, 14], [0, 'soldado', 9, 13], [0, 'tanque', 11, 13], [1, 'soldado', 6, 8], [1, 'soldado', 10, 7], [1, 'antiaereo', 3, 8]] },
   { t: 'Cielo prestado', map: 'nevado', txt: 'La teniente Sáez encontró una columna blindada dormida bajo la nieve. Sin agua ni puentes, el golpe tiene que venir del aire.', obj: 'Destruye todas las unidades enemigas en 16 rondas', tip: 'El helicóptero destroza tanques, pero el antiaéreo lo derriba de un golpe. Quita primero el antiaéreo.', goal: { k: 'eliminar', T: 16 }, only: ['soldado', 'tanque', 'antiaereo', 'helicoptero'], ai: 'guardia', lvl: 1, cash: [250, 0], inc: [.8, 0], bomb: [1, 0], par: [9, 12],
     units: [[0, 'helicoptero', 5, 14], [0, 'helicoptero', 7, 14], [0, 'tanque', 6, 14], [0, 'soldado', 8, 14], [1, 'tanque', 3, 8], [1, 'tanque', 9, 7], [1, 'antiaereo', 5, 6], [1, 'tanque', 4, 4], [1, 'soldado', 6, 5], [1, 'antiaereo', 7, 3], [1, 'tanque', 6, 1]] },

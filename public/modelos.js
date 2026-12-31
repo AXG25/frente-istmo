@@ -1,7 +1,7 @@
 // Frente Istmo - modelos y efectos (Three.js). Todo se genera por código.
 (function () {
 'use strict';
-const T3 = THREE, V = (x, y, z) => new T3.Vector3(x, y, z);
+const W = Math.PI / 2, T3 = THREE, V = (x, y, z) => new T3.Vector3(x, y, z);
 const lin = h => { const c = new T3.Color(h); return [c.r, c.g, c.b]; };
 const rnd = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -36,94 +36,42 @@ class Kit {
 }
 const flip = g => { const a = g.attributes.position.array; for (let i = 0; i < a.length; i += 9) for (let k = 0; k < 3; k++) { const t = a[i + k]; a[i + k] = a[i + 6 + k]; a[i + 6 + k] = t; } return g; };
 const mat = o => new T3.MeshLambertMaterial(Object.assign({ vertexColors: true }, o));
-// pintura militar: acero mate con camuflaje, polvo abajo y un filo de luz que separa la unidad del fondo
-const CAMO = `float ch(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.72)))*43758.5453);}float cn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-const acero = (o = {}) => { const m = new T3.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: .62, metalness: .28, envMapIntensity: .42 }, o)); m.onBeforeCompile = s => { s.vertexShader = 'varying vec3 oP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;'); s.fragmentShader = 'varying vec3 oP;\n' + CAMO + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-float cm=cn(oP*1.15+7.)*.72+cn(oP*2.9)*.28;float lum=dot(diffuseColor.rgb,vec3(.33));float pinta=smoothstep(.05,.11,lum);
-diffuseColor.rgb*=mix(1.,mix(.5,1.04,smoothstep(.46,.53,cm)),pinta*.92);diffuseColor.rgb*=.93+.14*cn(oP*9.);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.25,.17),(1.-smoothstep(.05,.75,oP.y))*.3);`).replace('#include <opaque_fragment>', `float fr=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=vec3(1.,.93,.8)*fr*.14;
-#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'acero'; return m; };
-
-// ---------- Unidades: cada capa es una malla instanciada ----------
-const DK = '#24272a', MT = '#565c60', LT = '#8b9294', GL = '#152a33';
-const W = Math.PI / 2;
-function models(OL, TS, TM) { // pintura base, oscura y clara del bando
-  const R = {}, K = () => new Kit();
-  { // soldado
-    const b = K().box(OL, .62, .72, .4, 0, 1.22, 0).box(DK, .46, .5, .26, 0, 1.28, -.3).ball('#b98a68', .2, 0, 1.78, .03).box(DK, .1, .13, 1.05, .2, 1.28, .5).box(DK, .08, .2, .16, .2, 1.13, .34).box(OL, .17, .17, .55, -.3, 1.32, .28, .1, .5).box(OL, .17, .17, .5, .36, 1.3, .22, .1, -.2);
-    const t = K().add(new T3.SphereGeometry(.27, 8, 5, 0, 6.3, 0, 1.7), TM, 0, 1.82, 0).box(TM, .5, .34, .06, 0, 1.36, .21).box(TS, .2, .2, .22, -.36, 1.5, 0).box(TS, .2, .2, .22, .36, 1.5, 0);
-    const leg = K().box('#474d3d', .24, .52, .27, 0, -.24, 0).box(DK, .25, .42, .32, 0, -.66, .03);
-    R.soldado = { s: 1.05, f: [[-1.5, 1], [0, 1.5], [1.5, 1], [-1.4, -.9], [.1, -.5], [1.5, -1]], L: [[b], [t, 1], [leg, 0, 'legA', [-.16, .88, 0]], [leg, 0, 'legB', [.16, .88, 0]]], muz: [.2, 1.3, 1] };
-  }
-  { // tanque: cuatro orugas independientes y torre baja
-    const b = K().hull(OL, [[-1.75, .8, .5, .7, 1.12], [-.2, .95, .45, .86, 1.16], [1.2, .92, .5, .66, 1.02], [1.95, .7, .72, .5, .84]]);
-    for (const x of [-1.08, 1.08]) for (const z of [-1.05, 1.05]) { b.hull(DK, [[-.88, .27, .22, .27, .78], [-.5, .27, 0, .27, .92], [.5, .27, 0, .27, .92], [.88, .27, .22, .27, .78]], x, 0, z); b.cyl(MT, .24, .24, .6, x, .42, z - .36, 0, 0, W).cyl(MT, .24, .24, .6, x, .42, z + .36, 0, 0, W); }
-    b.box(DK, .9, .1, .5, 0, 1.17, -1.35);
-    const t = K().box(TM, .34, .1, 1.5, -1.08, .99, 1.02).box(TM, .34, .1, 1.5, 1.08, .99, 1.02).box(TS, .34, .1, 1.5, -1.08, .99, -1.05).box(TS, .34, .1, 1.5, 1.08, .99, -1.05);
-    const g = K().cyl(DK, .15, .15, 1.9, 0, .28, 1.75, W).cyl(DK, .22, .22, .4, 0, .28, 2.62, W).box(DK, .5, .34, .4, 0, .27, .78).cyl(MT, .2, .24, .2, -.34, .66, -.2).box(GL, .22, .16, .16, .36, .66, .3).cyl(MT, .015, .025, 1.3, .5, 1.2, -.65);
-    const tt = K().hull(TM, [[-1, .55, 0, .42, .5], [-.3, .8, 0, .62, .58], [.55, .74, 0, .5, .54], [.95, .42, .1, .3, .42]]);
-    R.tanque = { s: 1.12, f: [[0, 2.1], [-2.35, -1.5], [2.35, -1.5]], L: [[b], [t, 1], [g, 0, 'tur', [0, 1.14, -.15]], [tt, 1, 'tur', [0, 1.14, -.15]]], muz: [0, 1.45, 3] };
-  }
-  { // antiaéreo: camión de 6 ruedas con caja de misiles y radar giratorio
-    const b = K().hull(OL, [[-1.9, .72, .55, .72, 1], [.6, .74, .5, .74, 1.02], [.75, .74, .5, .7, 1.62], [1.4, .74, .5, .58, 1.6], [1.95, .7, .56, .6, 1.05]]).hull(GL, [[1.32, .6, 1.14, .54, 1.52], [1.74, .56, 1.1, .5, 1.3]], 0, .02, .06);
-    for (const x of [-.78, .78]) for (const z of [-1.4, -.45, 1.3]) b.cyl(DK, .42, .42, .32, x, .42, z, 0, 0, W, 12).cyl(LT, .17, .17, .35, x, .42, z, 0, 0, W, 6);
-    const t = K().box(TM, 1.5, .1, .5, 0, 1.64, 1.05).box(TM, .06, .32, 1.7, -.76, .84, -.9).box(TM, .06, .32, 1.7, .76, .84, -.9);
-    const g = K().cyl(MT, .4, .5, .35, 0, .16, 0).box(DK, .2, .5, .5, 0, .5, 0); for (const x of [-.46, .46]) for (const y of [.62, .98]) g.cyl(DK, .15, .15, 1.62, x, y, .1, W - .32, 0, 0, 8).cone('#f0ead8', .11, .3, x, y + .28, .94, W - .32);
-    const tt = K().box(TM, .5, .84, 1.1, -.47, .8, 0, -.32).box(TM, .5, .84, 1.1, .47, .8, 0, -.32);
-    const rd = K().cyl(MT, .04, .04, .5, 0, .2, 0).box(LT, .9, .34, .08, 0, .5, 0, -.2);
-    R.antiaereo = { s: 1.12, f: [[0, 2.1], [-2.2, -1.5], [2.2, -1.5]], L: [[b], [t, 1], [g, 0, 'tur', [0, 1.02, -.85]], [tt, 1, 'tur', [0, 1.02, -.85]], [rd, 0, 'spin', [0, 1.68, .95]]], muz: [.4, 2.4, .4] };
-  }
-  { // artillería
-    const b = K().hull(OL, [[-1.8, .75, .5, .75, 1.05], [.9, .78, .45, .78, 1.1], [1.7, .7, .6, .6, .85]]);
-    for (const x of [-.95, .95]) { b.hull(DK, [[-1.85, .25, .3, .25, .75], [-1.4, .25, 0, .25, .88], [1.3, .25, 0, .25, .88], [1.75, .25, .3, .25, .75]], x, 0, 0); for (let i = -1; i < 3; i++) b.cyl(MT, .22, .22, .54, x, .36, i * .75 - .4, 0, 0, W); }
-    b.box(MT, .3, .12, 1.2, -.55, .5, -2.2, .5).box(MT, .3, .12, 1.2, .55, .5, -2.2, .5).box(MT, 1.7, .5, .1, 0, .22, -2.7, .3);
-    const t = K().box(TM, .3, .1, 2.6, -.95, .95, 0).box(TM, .3, .1, 2.6, .95, .95, 0);
-    const g = K().cyl(DK, .13, .18, 3.3, 0, 1.15, 1.5, W - .72).cyl(DK, .24, .24, .5, 0, 2.2, 2.72, W - .72).cyl(LT, .1, .1, 1.5, 0, .62, 1, W - .72).cyl(MT, .5, .6, .3, 0, .1, 0);
-    const tt = K().hull(TM, [[-.95, .62, 0, .5, .75], [.1, .72, 0, .6, .95], [.65, .55, .1, .35, .7]]);
-    R.artilleria = { s: 1.12, f: [[-1.9, 0], [1.9, 0]], L: [[b], [t, 1], [g, 0, 'tur', [0, 1.08, -.4]], [tt, 1, 'tur', [0, 1.08, -.4]]], muz: [0, 3.6, 2.6] };
-  }
-  { // helicóptero
-    const b = K().hull(OL, [[-.9, .42, -.2, .3, .6], [.2, .56, -.45, .42, .72], [1.1, .5, -.42, .34, .52], [1.75, .22, -.25, .14, .05]]).hull(GL, [[.55, .36, .42, .24, .8], [1.25, .34, .12, .22, .55], [1.66, .16, -.05, .1, .14]], 0, .03, .04).hull(OL, [[-3, .07, .22, .06, .45], [-.8, .26, -.06, .2, .55]]);
-    b.box(DK, .06, .06, 1.9, -.55, -.95, .3).box(DK, .06, .06, 1.9, .55, -.95, .3); for (const x of [-.5, .5]) for (const z of [-.2, .8]) b.box(DK, .05, .5, .05, x, -.7, z);
-    b.cyl(DK, .1, .1, .4, 0, .85, 0); for (const x of [-1.05, 1.05]) b.cyl(DK, .19, .19, .9, x, -.18, .25, W); b.cyl(DK, .07, .07, .8, 0, -.52, 1.3, W);
-    const t = K().box(TM, 2.5, .08, .5, 0, .06, .1).hull(TM, [[-3.2, .05, .3, .04, 1.05], [-2.6, .06, .3, .05, .5]]).box(TS, .9, .06, .3, 0, .36, -2.5).box(TM, .5, .22, .9, 0, .68, -.35);
-    const r = K().box(DK, 5, .04, .2, 0, 0, 0).box(DK, .2, .04, 5, 0, 0, 0), q = K().box(DK, .04, 1.1, .1, 0, 0, 0).box(DK, .04, .1, 1.1, 0, 0, 0);
-    R.helicoptero = { s: 1.05, y: 7.5, f: [[0, 2.6], [-3, -1.8], [3, -1.8]], L: [[b], [t, 1], [r, 0, 'rotor', [0, 1.05, 0]], [q, 0, 'cola', [.12, .6, -2.95]]], muz: [1, -.2, .8] };
-  }
-  { // avión
-    const b = K().hull(LT, [[-1.9, .4, -.16, .36, .24], [-.4, .5, -.22, .34, .36], [1, .34, -.2, .2, .28], [2.5, .04, -.06, .03, .04]]).hull(GL, [[.35, .18, .26, .1, .46], [1, .18, .2, .1, .46], [1.6, .08, .1, .05, .22]]).cyl(DK, .2, .24, .4, -.24, .02, -2, W).cyl(DK, .2, .24, .4, .24, .02, -2, W).cyl('#ffb060', .13, .1, .1, -.24, .02, -2.2, W).cyl('#ffb060', .13, .1, .1, .24, .02, -2.2, W);
-    const t = K(), wing = s => { const g = new T3.BufferGeometry(), a = [[.35, 0, .7], [2.55, .02, -.25], [2.55, .02, -.85], [.35, 0, -1.35]], y = .07, q = []; const top = a.map(p => [p[0], p[1] + y, p[2]]), bt = a; const f = (A, B, C, D) => q.push(...A, ...B, ...C, ...A, ...C, ...D); f(top[0], top[1], top[2], top[3]); f(bt[3], bt[2], bt[1], bt[0]); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; f(bt[i], bt[j], top[j], top[i]); } g.setAttribute('position', new T3.Float32BufferAttribute(q, 3)); return [g, s]; };
-    for (const s of [1, -1]) { const [g] = wing(s); t.add(g, TM, 0, .02, 0, 0, 0, 0, s, 1, 1); t.add(wing(s)[0], TS, s * .1, .04, 1.55, 0, 0, 0, s * .36, 1, .36); t.hull(TM, [[-2, .04, 0, .03, .85], [-1.1, .05, 0, .03, .3]], s * .4, .2, 0, 0, 0, -s * .3); b.cyl('#efe9da', .06, .06, 1, s * 1.5, -.1, -.2, W); }
-    R.avion = { s: 1.15, y: 12, f: [[-1.6, 1.4], [2, -1.4]], L: [[b], [t, 1]], muz: [0, 0, 2.4] };
-  }
-  { // lancha
-    const b = K().hull('#79858a', [[-1.9, .62, -.3, .78, .5], [.5, .6, -.35, .84, .56], [1.5, .3, -.2, .55, .68], [2.3, .02, .2, .08, .8]]).hull(GL, [[-.55, .5, .95, .44, 1.32], [.32, .5, .95, .4, 1.28]], 0, .02, .02).box(DK, .5, .4, .4, -.32, .42, -2).box(DK, .5, .4, .4, .32, .42, -2).cyl(MT, .03, .03, 1.1, 0, 2.1, -.45).box(LT, .7, .08, .1, 0, 2.3, -.45);
-    const t = K().hull(TM, [[-.8, .56, .5, .5, 1.5], [.1, .56, .5, .48, 1.5], [.7, .5, .55, .4, .85]]).box(TM, 1.4, .07, .9, 0, .54, -1.3);
-    const g = K().cyl(MT, .24, .3, .24, 0, .1, 0).box(DK, .3, .26, .5, 0, .32, .05).cyl(DK, .05, .05, 1, -.09, .36, .7, W).cyl(DK, .05, .05, 1, .09, .36, .7, W);
-    R.lancha = { s: 1.15, y: -.45, f: [[0, 2.3], [-2.2, -1.6], [2.2, -1.6]], L: [[b], [t, 1], [g, 0, 'tur', [0, .6, 1.15]]], muz: [0, 1.1, 2], ship: 1 };
-  }
-  { // destructor
-    const b = K().hull('#6e7a80', [[-5.2, 1, -.4, 1.25, 1], [1.5, 1.05, -.5, 1.35, 1.1], [3.8, .55, -.4, .9, 1.35], [5.6, .02, 0, .1, 1.75]]).hull('#8a969b', [[-1.9, .95, 1, .7, 2.1], [1.1, .95, 1, .72, 2.2], [1.7, .85, 1, .6, 1.7]]).hull(GL, [[.15, .74, 2.62, .7, 2.9], [1.05, .72, 2.55, .62, 2.86]], 0, 0, .05).cyl(MT, .07, .16, 2.4, 0, 4, -.4).box(LT, 1.5, .1, .12, 0, 4.4, -.4).box(DK, .5, .7, .7, 0, 2.6, -1.3).cyl('#39444a', .95, .95, .06, 0, 1.06, -3.7, 0, 0, 0, 16);
-    for (let i = 0; i < 6; i++) b.box(DK, .3, .06, .3, (i % 2) * .5 - .25, 1.2, 2.05 + (i >> 1) * .42);
-    const t = K().hull(TM, [[-.7, .74, 2.1, .62, 3], [.6, .76, 2.15, .6, 3], [1.1, .66, 2.1, .5, 2.5]]).box(TM, .3, .05, 1.2, 0, 1.11, -3.7).box(TM, 1.2, .05, .3, 0, 1.11, -3.7).box(TS, 2.55, .2, .5, 0, .88, -4.9);
-    const g = K().cyl(DK, .1, .13, 2.1, 0, .42, 1.5, W).cyl(MT, .6, .7, .2, 0, .08, 0), tt = K().hull(TM, [[-.7, .5, .1, .34, .66], [.2, .56, .1, .4, .72], [.75, .34, .16, .2, .5]]);
-    const rd = K().box(LT, 1.3, .3, .08, 0, .2, 0);
-    R.destructor = { s: 1.2, y: -.35, f: [[0, 0]], L: [[b], [t, 1], [g, 0, 'tur', [0, 1.2, 3.2]], [tt, 1, 'tur', [0, 1.2, 3.2]], [rd, 0, 'spin', [0, 5.1, -.4]]], muz: [0, 1.8, 4.8], ship: 1 };
-  }
-  { // convoy
-    const b = K().box(DK, 1.3, .22, 4, 0, .62, -.2).hull('#d9d2bf', [[1.05, .7, .6, .7, 1.9], [1.7, .7, .6, .62, 1.9], [2.05, .7, .6, .62, 1.15]]).hull(GL, [[1.62, .6, 1.3, .55, 1.78], [1.96, .6, 1.2, .55, 1.3]], 0, .03, .04).box('#f3efe2', 1.45, 1.5, 2.85, 0, 1.5, -.75);
-    for (const x of [-.7, .7]) for (const z of [-1.75, -.9, 1.45]) b.cyl(DK, .4, .4, .3, x, .4, z, 0, 0, W, 12);
-    const t = K().box(TM, 1.49, .34, 2.88, 0, 1.2, -.75).box(TM, 1.1, .06, .28, 0, 2.27, -.75).box(TM, .28, .06, 1.1, 0, 2.27, -.75);
-    R.convoy = { s: 1.1, f: [[0, 4.4], [0, 0], [0, -4.4]], L: [[b], [t, 1]], muz: [0, 1, 0] };
-  }
-  { // cuartel
-    const b = K().cyl('#8b8478', 5.2, 6, 2.2, 0, 1.1, 0, 0, 0, 0, 6).cyl('#a39b8c', 3.4, 4.2, 1.9, 0, 3.1, 0, 0, .5, 0, 6).cyl(DK, 3.5, 3.5, .35, 0, 3.4, 0, 0, .5, 0, 6).cyl(MT, .12, .3, 6, 1.4, 6.6, -1).box(LT, 2, .12, .12, 1.4, 8.4, -1).box(DK, 1.8, 1.4, .4, 0, .8, 5.1);
-    const t = K().cyl(TM, 3, 3.4, .5, 0, 4.2, 0, 0, .5, 0, 6).box(TM, 1.2, .8, .06, .75, 9.1, -1);
-    const g = K().box(DK, 1.4, .8, 1.6, 0, .5, 0).cyl(DK, .16, .16, 2.4, -.4, .55, 1.6, W).cyl(DK, .16, .16, 2.4, .4, .55, 1.6, W);
-    R.bunker = { s: 1, f: [[0, 0]], L: [[b], [t, 1], [g, 0, 'tur', [0, 4.4, 0]]], muz: [.4, 5, 2.8] };
-  }
-  return R;
+// ---------- Modelos hechos en Blender (arte/*.py) ----------
+// cada vértice trae posición, normal, sombra de contacto y material; aquí se le pone el color del bando o del dueño
+const MATE = { // color, aspereza, metal, brillo propio
+  BL: ['#f4f1e6', .6, 0], DK: ['#2b3036', .55, .35], RB: ['#23262a', .92, 0], MT: ['#7d868c', .42, .7], LT: ['#c9d0d3', .38, .55], GL: ['#1d3c4c', .12, .5], SK: ['#d99a6c', .7, 0], BO: ['#3b342d', .85, 0], GN: ['#4d6b35', .8, 0], OR: ['#ff8a1f', .5, 0], RJ: ['#e23b30', .55, 0],
+  E0: ['#fff3c4', .4, 0, 1], E1: ['#ff4a35', .4, 0, .9], E2: ['#ffb45a', .4, 0, 1.4], CO: ['#b9b5a6', .9, 0], CO2: ['#8d8c84', .9, 0], MA: ['#a77b4b', .85, 0], MA2: ['#7c5a38', .88, 0], AS: ['#4a4f55', .95, 0], AS2: ['#34393f', .95, 0], NI: ['#f2f7fb', .75, 0], CA: ['#c5b183', .95, 0], CAF: ['#6b4a30', .9, 0], AZ: ['#3f6f9c', .6, .1], VE: ['#4f8a4a', .65, .1], AM: ['#ffc83d', .55, 0], PJ: ['#d9b765', .9, 0]
+};
+let DATOS; const datos = () => {
+  if (DATOS) return DATOS; const t = atob(window.ARTE_DATOS), b = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i); window.ARTE_DATOS = null; const n = new DataView(b.buffer).getUint32(4, true), H = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + n))), o = 8 + n; DATOS = { mats: H.mats, m: H.m };
+  for (const L of Object.values(H.m)) for (const l of L) { const q = new Uint16Array(b.buffer, o + l.p, l.v * 3), P = new Float32Array(l.v * 3), N = new Float32Array(l.v * 3), nn = new Int8Array(b.buffer, o + l.no, l.v * 3); for (let i = 0; i < P.length; i++) { P[i] = l.lo[i % 3] + q[i] / 65535 * l.q[i % 3]; N[i] = nn[i] / 127; } Object.assign(l, { P, N, am: new Uint8Array(b.buffer, o + l.am, l.v * 2), I: new Uint16Array(b.buffer, o + l.ix, l.i) });
+    // normal suave por posición: con ella se dibuja el contorno sin huecos
+    const S = new Float32Array(l.v * 3), M = new Map(), key = i => Math.round(P[i * 3] * 400) + '_' + Math.round(P[i * 3 + 1] * 400) + '_' + Math.round(P[i * 3 + 2] * 400); for (let i = 0; i < l.v; i++) { const k = key(i), a = M.get(k) || [0, 0, 0]; for (let j = 0; j < 3; j++) a[j] += N[i * 3 + j]; M.set(k, a); } for (let i = 0; i < l.v; i++) { const a = M.get(key(i)), d = Math.hypot(...a) || 1; for (let j = 0; j < 3; j++) S[i * 3 + j] = a[j] / d; } l.S = S; }
+  return DATOS;
+};
+// pal: { P0.., TR.. } colores que cambian según bando, dueño o clima
+function pieza(l, pal, ocl = 1) {
+  const D = datos(), n = l.v, C = new Float32Array(n * 3), K = new Float32Array(n * 4), T = D.mats.map(m => { const q = pal[m] || MATE[m] || ['#ff00ff', .8, 0], a = Array.isArray(q) ? q : [q, .5, .12]; return { c: lin(a[0]), r: a[1], m: a[2] || 0, e: a[3] || 0, p: m[0] === 'P' && +(m[1] < 3) }; });
+  for (let i = 0; i < n; i++) { const t = T[l.am[i * 2 + 1]], a = t.e ? 1 : 1 - (1 - l.am[i * 2] / 255) * ocl, f = .3 + .7 * a; for (let j = 0; j < 3; j++) C[i * 3 + j] = t.c[j] * f; K[i * 4] = t.r; K[i * 4 + 1] = t.m * a; K[i * 4 + 2] = t.e; K[i * 4 + 3] = t.p ? 1 : 0; }
+  const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.BufferAttribute(l.P, 3)); g.setAttribute('normal', new T3.BufferAttribute(l.N, 3)); g.setAttribute('color', new T3.BufferAttribute(C, 3)); g.setAttribute('kk', new T3.BufferAttribute(K, 4)); g.setAttribute('sn', new T3.BufferAttribute(l.S, 3)); g.setIndex(new T3.BufferAttribute(l.I, 1)); return g;
 }
+const capas = (n, pal, ocl) => datos().m[n].map(l => ({ g: pieza(l, pal, ocl), rig: l.r, pv: l.pv }));
+// un solo material para todo lo modelado: aspereza, metal y luz propia van por vértice; la pintura del bando lleva manchas suaves
+const RUIDO = `float ch(vec3 p){return fract(sin(dot(p,vec3(12.98,78.23,37.72)))*43758.5453);}float cn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+const acero = (o = {}) => { const m = new T3.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: .8 }, o)); m.onBeforeCompile = s => { s.vertexShader = 'attribute vec4 kk;varying vec4 vK;varying vec3 oP;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\noP=position;vK=kk;'); s.fragmentShader = 'varying vec4 vK;varying vec3 oP;\n' + RUIDO + '\n' + s.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
+float cm=cn(oP*vec3(1.3,1.7,1.1)+7.)*.7+cn(oP*3.4)*.3;diffuseColor.rgb*=mix(1.,mix(.72,1.03,smoothstep(.47,.5,cm)),vK.a);diffuseColor.rgb*=.95+.1*cn(oP*8.);`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness*vK.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=metalness*vK.y;').replace('#include <opaque_fragment>', `float fr=pow(1.-max(dot(normalize(vViewPosition),normal),0.),3.);outgoingLight+=(vec3(.9,.95,1.)*.16+diffuseColor.rgb*.35)*fr*smoothstep(-.2,.6,normal.y);outgoingLight+=diffuseColor.rgb*vK.z*1.6;
+#include <opaque_fragment>`); }; m.customProgramCacheKey = () => 'acero2'; return m; };
+// contorno: la misma malla inflada por detrás, con grosor fijo en pantalla
+const tinta = (px, col = '#14181c', f = 1) => { const m = new T3.ShaderMaterial({ side: T3.BackSide, uniforms: { w: tinta.w, c: { value: new T3.Color(col) }, f: { value: f }, k: px ? { value: px } : tinta.k }, vertexShader: `attribute vec3 sn;uniform vec2 w;uniform float k,f;void main(){mat4 im=mat4(1.);
+#ifdef USE_INSTANCING
+im=instanceMatrix;
+#endif
+mat4 q=projectionMatrix*modelViewMatrix*im;vec4 p=q*vec4(position,1.);vec2 n=normalize((q*vec4(sn,0.)).xy+1e-6);p.xy+=n*w*k*f*p.w;p.z+=.0004*p.w;gl_Position=p;}`, fragmentShader: 'uniform vec3 c;void main(){gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n}' }); return m; };
+tinta.w = { value: new T3.Vector2(.005, .0025) }; tinta.k = { value: 1.3 };
+// curva de tono neutra: guarda los colores vivos y solo suaviza lo más brillante
+T3.ShaderChunk.tonemapping_pars_fragment = T3.ShaderChunk.tonemapping_pars_fragment.replace('vec3 CustomToneMapping( vec3 color ) { return color; }', 'vec3 CustomToneMapping( vec3 color ) { color*=toneMappingExposure;float x=min(color.r,min(color.g,color.b)),o=x<.08?x-6.25*x*x:.04;color-=o;float p=max(color.r,max(color.g,color.b));if(p<.76)return color;float d=.24,n=1.-d*d/(p+d-.76);color*=n/p;float g=1.-1./(.15*(p-n)+1.);return mix(color,vec3(n),g); }');
+const FICHA = { soldado: { muz: [.12, 1.3, 1.2] }, tanque: { muz: [0, 1.42, 2.85] }, antiaereo: { muz: [.56, 2.35, .55] }, artilleria: { muz: [0, 4, 2.6] }, helicoptero: { muz: [1.2, -.26, .9] }, avion: { muz: [0, -.02, 3.2] }, lancha: { muz: [0, 1.05, 2.2], ship: 1 }, destructor: { muz: [0, 1.65, 5.7], ship: 1 }, convoy: { muz: [0, 1, 0] }, bunker: { muz: [.4, 5.45, 3.9] } };
+function models(p0, p1, p2, p3) { const R = {}, pal = { P0: [p0, .46, .12], P1: [p1, .55, .12], P2: [p2, .42, .1], P3: [p3, .85, 0] }; for (const k in FICHA) R[k] = Object.assign({ L: datos().m[k].map(l => [{ geo: () => pieza(l, pal) }, 0, l.r, l.pv]) }, FICHA[k]); return R; }
 
 const clampf = (v, a, b) => Math.max(a, Math.min(b, v));
 function noise(x, z) { const f = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }; const i = Math.floor(x), j = Math.floor(z), a = x - i, b = z - j, u = a * a * (3 - 2 * a), v = b * b * (3 - 2 * b); return (f(i, j) * (1 - u) + f(i + 1, j) * u) * (1 - v) + (f(i, j + 1) * (1 - u) + f(i + 1, j + 1) * u) * v; }
@@ -161,5 +109,5 @@ class FX {
   }
   dispose() { [this.hum, this.fue, this.shot].forEach(m => { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }); this.shot.dispose(); this.dec.forEach(d => { this.scene.remove(d.m); d.m.geometry.dispose(); d.m.material.dispose(); }); this.dec = []; }
 }
-window.MOD = { acero, Kit, models, FX, noise, rnd, mat, lin, V, clampf };
+window.MOD = { acero, tinta, capas, pieza, datos, MATE, Kit, models, FX, noise, rnd, mat, lin, V, clampf };
 })();
