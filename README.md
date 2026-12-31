@@ -2,6 +2,8 @@
 
 Juego de estrategia militar por turnos para celular, en vertical, sobre un tablero de hexágonos. Tiene campaña de seis misiones, batalla contra la máquina, duelo en línea y duelo de dos personas en el mismo celular.
 
+**Jugar:** https://istmo.axg25.com
+
 ## Cómo se juega
 
 Cada ronda tiene tres pasos, y el color de la pantalla dice en cuál estás:
