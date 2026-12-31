@@ -2,7 +2,7 @@
 // Todo es determinista: con las mismas órdenes, los dos celulares llegan al mismo resultado.
 (function (root) {
 'use strict';
-const COLS = 13, ROWS = 17, RAD = 2.6, SQ = Math.sqrt(3);
+const V = 2, COLS = 13, ROWS = 17, RAD = 2.6, SQ = Math.sqrt(3);
 // mov va en medios puntos: llano 2, carretera 1
 const U = {
   soldado:     { n: 'Soldados',    cost: 100, mov: 6,  med: 'pie',    r: [1, 1], cap: 1 },
@@ -78,8 +78,8 @@ function create(o) {
   (o.units || []).forEach(([s, k, c, r]) => add(S, s, k, near(S, k, M.at(c, r))));
   return S;
 }
-function near(S, k, p) { // casilla libre más cercana donde cabe
-  const seen = new Set([p]), q = [p]; while (q.length) { const c = q.shift(); if ((tcost(k, S.M.cells[c].t) || U[k].med === 'fijo') && !unitAt(S, c)) return c; for (const n of S.M.cells[c].n) if (!seen.has(n)) { seen.add(n); q.push(n); } } return p;
+function near(S, k, p, campo) { // casilla libre más cercana donde cabe; con campo, nunca sobre un edificio
+  const seen = new Set([p]), q = [p]; while (q.length) { const c = q.shift(); if ((tcost(k, S.M.cells[c].t) || U[k].med === 'fijo') && !unitAt(S, c) && !(campo && EDIF.includes(S.M.cells[c].t))) return c; for (const n of S.M.cells[c].n) if (!seen.has(n)) { seen.add(n); q.push(n); } } return p;
 }
 function add(S, s, k, p) { const u = { id: S.nid++, s, k, p, hp: 10, mv: 0, fr: 0, xp: 0 }; S.units.push(u); return u; }
 const clone = S => ({ ...S, units: S.units.map(u => ({ ...u })), own: S.own.slice(), cap: { ...S.cap }, cash: S.cash.slice(), cd: S.cd.slice(), waves: S.waves.slice(), lost: S.lost.slice(), kills: S.kills.slice(), over: S.over && { ...S.over } });
@@ -112,21 +112,25 @@ function apply(S, s, c) {
   if (c[0] === 'a' && !mvp) { const a = byId(S, c[1]), t = byId(S, c[2]); if (!a || !t || a.s !== s || t.s === s || !canFire(S, a) || !inRange(S, a, t)) return null; const [d, b] = preview(S, a, t); a.fr = 1; ev.push(['ataca', a.id, t.id, d, b, a.p, t.p]); hit(S, t, d, ev); if (!t.hp) a.xp++; if (b) { hit(S, a, b, ev); if (!a.hp) t.xp++; } return ev; }
   if (c[0] === 'p' && !mvp) { const o = S.M.cells[c[1]]; if (!o || S.cd[s] > 0 || !S.bomb[s]) return null; S.cd[s] = BOMBA.cd; const z = [o.i, ...o.n], h = []; for (const p of z) { const t = unitAt(S, p); if (t && t.s !== s && U[t.k].med !== 'aire') h.push([t, p === o.i ? BOMBA.d + 1 : BOMBA.d - 1]); } ev.push(['bomba', o.i, h.map(([t, d]) => [t.id, d])]); h.forEach(([t, d]) => hit(S, t, Math.min(t.hp, d), ev)); return ev; }
   if (c[0] === 'm' && mvp) { const u = byId(S, c[1]); if (!u || u.s !== s || u.mv || !S.M.cells[c[2]] || c[2] === u.p) return null; const R = reach(S, u); if (!R.has(c[2]) || !canStop(S, u, c[2])) return null; const w = route(R, c[2]); if (S.cap[u.p] === u.id) delete S.cap[u.p]; u.p = c[2]; u.mv = 1; return [['mueve', u.id, w]]; }
-  if (c[0] === 'b' && mvp) { const o = S.M.cells[c[2]]; if (!BUY.includes(c[1]) || !o || why(S, s, c[1], c[2])) return null; S.cash[s] -= U[c[1]].cost; const u = add(S, s, c[1], c[2]); u.mv = 1; return [['llega', u.id, c[2]]]; }
+  if (c[0] === 'b' && mvp) { const o = S.M.cells[c[2]]; if (!BUY.includes(c[1]) || !o || why(S, s, c[1], c[2])) return null; S.cash[s] -= U[c[1]].cost; const q = salida(S, s, c[1], c[2]), u = add(S, s, c[1], q); u.mv = 1; u.de = c[2]; return [['llega', u.id, q, c[2]]]; }
   return null;
 }
-function why(S, s, k, p) { const o = S.M.cells[p]; if (S.own[p] !== s || !T[o.t].hace || !T[o.t].hace.includes(k)) return 'no'; if (S.only && s === 0 && !S.only.includes(k)) return 'bloqueada'; if (unitAt(S, p)) return 'ocupado'; if (S.units.filter(u => u.s === s).length >= 10) return 'cupo'; if (S.cash[s] < U[k].cost) return 'fondos'; return ''; }
+// por dónde sale una tropa nueva: casilla vecina libre, la más fácil de pisar y la más cercana al frente
+function salida(S, s, k, p) { const M = S.M; let b = -1, bv = 1e9; for (const n of M.cells[p].n) { const t = M.cells[n].t, c = tcost(k, t); if (!c || EDIF.includes(t) || unitAt(S, n)) continue; const v = c * 2 + hd(M, n, M.hq[1 - s]) + n * (s ? -1 : 1) * 1e-4; if (v < bv) { bv = v; b = n; } } return b; }
+// qué tropas le pegan más duro a esta, de mejor a peor
+function debil(k, only) { const L = BUY.filter(o => o !== k && DMG[o][k] > 0 && (!only || only.includes(o))).sort((a, b) => DMG[b][k] - DMG[a][k] || BUY.indexOf(a) - BUY.indexOf(b)), d = o => DMG[o][k], r = L.filter((o, i) => d(o) >= 7 ? i < 3 : d(o) >= 6 && i < 2); return r.length ? r : L.filter(o => d(o) === d(L[0])).slice(0, 3); }
+function why(S, s, k, p) { const o = S.M.cells[p]; if (S.own[p] !== s || !T[o.t].hace || !T[o.t].hace.includes(k)) return 'no'; if (S.only && s === 0 && !S.only.includes(k)) return 'bloqueada'; const e = unitAt(S, p); if (e && e.s !== s) return 'sitiado'; if (S.units.some(u => u.s === s && u.de === p)) return 'turno'; if (S.units.filter(u => u.s === s).length >= 10) return 'cupo'; if (S.cash[s] < U[k].cost) return 'fondos'; return salida(S, s, k, p) < 0 ? 'salida' : ''; }
 const renta = (S, s) => Math.round((FIJO + RENTA * S.own.filter(o => o === s).length) * S.inc[s] / 10) * 10;
 
 // cierra la fase: capturas, renta y reparación del que mueve después
 function endPhase(S) {
   if (S.over) return []; const m = mover(S), nx = 1 - m, ev = [];
   S.M.cells.forEach(o => { if (!EDIF.includes(o.t)) return; const u = unitAt(S, o.i); if (!u || !U[u.k].cap) { delete S.cap[o.i]; return; } if (u.s !== m || S.own[o.i] === m) return; if (S.cap[o.i] === u.id) { S.own[o.i] = m; delete S.cap[o.i]; ev.push(['captura', o.i, m]); } else { S.cap[o.i] = u.id; ev.push(['inicia', o.i, m]); } });
-  for (const u of S.units) if (u.s !== m) { u.fr = 0; u.mv = 0; }
+  for (const u of S.units) { if (u.s !== m) { u.fr = 0; u.mv = 0; } delete u.de; }
   S.n++; const rd = round(S);
   if (S.inc[nx]) { const g = renta(S, nx); S.cash[nx] = Math.min(2000, S.cash[nx] + g); ev.push(['renta', nx, g]); } if (S.cd[nx] > 0) S.cd[nx]--;
   for (const u of S.units) if (u.s === nx && S.own[u.p] === nx && u.hp < 10 && u.k !== 'bunker') { u.hp = Math.min(10, u.hp + 2); ev.push(['repara', u.id]); }
-  if (nx === 1) S.waves = S.waves.filter(w => { if (rd < w.n) return true; w.u.forEach(k => { const u = add(S, 1, k, near(S, k, S.M.at(...w.at))); ev.push(['llega', u.id, u.p]); }); ev.push(['oleada']); return false; });
+  if (nx === 1) S.waves = S.waves.filter(w => { if (rd < w.n) return true; w.u.forEach(k => { const u = add(S, 1, k, near(S, k, S.M.at(...w.at), true)); ev.push(['llega', u.id, u.p]); }); ev.push(['oleada']); return false; });
   goals(S, rd); if (S.over) ev.push(['fin']); return ev;
 }
 function goals(S, rd) {
@@ -150,19 +154,19 @@ function aiAttack(S, s, lvl, emit) {
   for (let g = 0; g < 40; g++) { let best = null, bv = lvl ? .2 : 1.2; for (const a of S.units) { if (a.s !== s || !canFire(S, a)) continue; for (const t of S.units) { if (t.s === s || !inRange(S, a, t)) continue; const [d, c] = preview(S, a, t); let v = d * U[t.k].cost / 100 * (d >= t.hp ? 1.7 : 1) - c * U[a.k].cost / 100 * .75; if (S.cap[t.p] === t.id) v += 5; if (t.k === 'convoy') v += 4; if (!lvl) v *= .5 + Math.random(); if (v > bv) { bv = v; best = ['a', a.id, t.id]; } } } if (!best || !emit(best)) break; }
 }
 function aiMove(S, s, lvl, emit, mode) {
-  if (S.over) return; const M = S.M, foes = S.units.filter(u => u.s !== s), mine = S.units.filter(u => u.s === s && !u.mv && U[u.k].mov), hqE = M.hq[1 - s], hqM = M.hq[s], g = S.goal, taken = new Set();
+  if (S.over) return; const M = S.M, foes = S.units.filter(u => u.s !== s), mine = S.units.filter(u => u.s === s && !u.mv && U[u.k].mov), hqE = M.hq[1 - s], hqM = M.hq[s], g = S.goal, taken = new Set(), lado = i => i * (s ? -1 : 1) * 1e-5; // desempate igual de justo para los dos bandos
   const fl = new Map(foes.map(f => [f.id, U[f.k].mov / 2 + (f.k === 'antiaereo' ? 2 : U[f.k].r[1])]));
   mine.sort((a, b) => (U[b.k].cap || 0) - (U[a.k].cap || 0) || U[b.k].cost - U[a.k].cost || a.id - b.id);
   for (const u of mine) {
     if (S.cap[u.p] === u.id || (U[u.k].cap && EDIF.includes(M.cells[u.p].t) && S.own[u.p] !== s)) { taken.add(u.p); if (u.hp > 2 || lvl < 2) continue; }
     const R = reach(S, u); let tgt = u.k === 'convoy' && g.p != null ? g.p : null;
     if (mode === 'guardia' && !foes.some(f => hd(M, f.p, u.p) <= U[u.k].mov / 2 + 2)) continue;
-    if (U[u.k].cap) { let bd = 1e9; M.cells.forEach(o => { if (!EDIF.includes(o.t) || S.own[o.i] === s || taken.has(o.i)) return; let d = hd(M, u.p, o.i); if (o.i === hqE) d += round(S) > 8 ? -2 : lvl > 1 ? 1 : 3; if (g.k === 'resistir' && o.i === g.p && s === 1) d -= 9; if (unitAt(S, o.i)) d += 3; d += hd(M, hqE, o.i) * .03; if (d < bd) { bd = d; tgt = o.i; } }); if (tgt != null) taken.add(tgt); }
-    const hurt = lvl && u.hp <= 4; if (hurt) { let bd = 1e9; M.cells.forEach(o => { if (S.own[o.i] !== s || !(tcost(u.k, o.t)) || (unitAt(S, o.i) && o.i !== u.p)) return; const d = hd(M, u.p, o.i); if (d < bd) { bd = d; tgt = o.i; } }); }
-    if (tgt == null) { if (g.k === 'escolta' && s === 1) { const c = foes.find(f => f.k === 'convoy'); tgt = c ? c.p : hqE; } else { let bd = 1e9; foes.forEach(f => { const d = hd(M, f.p, u.p) - (DMG[u.k][f.k] || 0) * .8; if (d < bd) { bd = d; tgt = f.p; } }); if (tgt == null) tgt = hqE; } }
+    if (U[u.k].cap) { let bd = 1e9; M.cells.forEach(o => { if (!EDIF.includes(o.t) || S.own[o.i] === s || taken.has(o.i)) return; let d = hd(M, u.p, o.i); if (o.i === hqE) d += round(S) > 8 ? -2 : lvl > 1 ? 1 : 3; if (g.k === 'resistir' && o.i === g.p && s === 1) d -= 9; if (unitAt(S, o.i)) d += 3; d += hd(M, hqE, o.i) * .03 + lado(o.i); if (d < bd) { bd = d; tgt = o.i; } }); if (tgt != null) taken.add(tgt); }
+    const hurt = lvl && u.hp <= 4; if (hurt) { let bd = 1e9; M.cells.forEach(o => { if (S.own[o.i] !== s || !(tcost(u.k, o.t)) || (unitAt(S, o.i) && o.i !== u.p)) return; const d = hd(M, u.p, o.i) + lado(o.i); if (d < bd) { bd = d; tgt = o.i; } }); }
+    if (tgt == null) { if (g.k === 'escolta' && s === 1) { const c = foes.find(f => f.k === 'convoy'); tgt = c ? c.p : hqE; } else { let bd = 1e9; foes.forEach(f => { const d = hd(M, f.p, u.p) - (DMG[u.k][f.k] || 0) * .8 + lado(f.p); if (d < bd) { bd = d; tgt = f.p; } }); if (tgt == null) tgt = hqE; } }
     let best = u.p, bv = -1e9;
     for (const [p] of R) {
-      if (!canStop(S, u, p)) continue; const t = M.cells[p].t; let v = -hd(M, p, tgt) * (U[u.k].cap ? 2.4 : 1) + (U[u.k].med === 'aire' ? 0 : T[t].def / 25); if (p === tgt) v += U[u.k].cap || hurt ? 9 : 0;
+      if (!canStop(S, u, p)) continue; const t = M.cells[p].t; let v = -hd(M, p, tgt) * (U[u.k].cap ? 2.4 : 1) + (U[u.k].med === 'aire' ? 0 : T[t].def / 25); if (p === tgt) v += U[u.k].cap || hurt ? 9 : 0; v -= lado(p);
       if (U[u.k].quieta && p !== u.p) v -= .5;
       if (!hurt) { let a = 0; if (!(U[u.k].quieta && p !== u.p)) for (const f of foes) if (inRange(S, u, f, p)) { const d = Math.min(f.hp, damage(S, u, f, p)), cn = hd(M, p, f.p) === 1 && inRange(S, f, { ...u, p }) && !U[f.k].quieta && d < f.hp ? damage(S, f, { ...u, p }, f.p, f.hp - d, true) : 0; a = Math.max(a, d * U[f.k].cost / 100 * (d >= f.hp ? 1.5 : 1) - cn * U[u.k].cost / 130 + (S.cap[f.p] === f.id ? 5 : 0)); } v += a * (U[u.k].cap ? .6 : 1.1); }
       if (lvl) { let th = 0; const cv = u.k === 'convoy' ? 40 : 1; for (const f of foes) if (hd(M, f.p, p) <= fl.get(f.id)) th += (DMG[f.k][u.k] || 0) * f.hp / 10; v -= th * cv * (hurt ? .9 : .22) * (1 - (U[u.k].med === 'aire' ? 0 : T[t].def / 130)) * U[u.k].cost / 200; }
@@ -188,15 +192,15 @@ const CAMP = [
   { t: 'La noche del faro', map: 'serena', txt: 'Si el faro se apaga, los barcos de refugiados encallan. El Directorio lo sabe y viene con todo lo que flota.', obj: 'Conserva el faro durante 9 rondas', tip: 'Un soldado sobre el faro impide que lo capturen. Los edificios propios reparan 2 puntos por ronda.', goal: { k: 'resistir', at: [11, 8], T: 9 }, ai: 'ataque', lvl: 1, cash: [450, 0], inc: [1.1, 0], bomb: [1, 0], byLoss: 1, own: [[11, 8, 0], [0, 8, 0], [2, 9, 0]],
     units: [[0, 'soldado', 11, 8], [0, 'lancha', 11, 10], [0, 'antiaereo', 8, 9], [0, 'tanque', 7, 9], [1, 'soldado', 7, 5], [1, 'lancha', 11, 4], [1, 'tanque', 5, 4]],
     waves: [{ n: 3, u: ['soldado', 'helicoptero'], at: [6, 2] }, { n: 4, u: ['lancha', 'lancha'], at: [11, 1] }, { n: 5, u: ['tanque', 'soldado', 'soldado'], at: [5, 2] }, { n: 7, u: ['destructor', 'avion'], at: [11, 1] }, { n: 8, u: ['tanque', 'soldado'], at: [5, 3] }] },
-  { t: 'Agua, luz y combustible', map: 'bocas', txt: 'La Flota Libre cambió de bando y ocupó la refinería. Quien controle las tres bocas del canal controla la guerra.', obj: 'Toma el cuartel enemigo', tip: 'Cada edificio da 40 de fondos por ronda. Con más edificios compras más.', goal: { k: 'hq', T: 25 }, foe: 'flota', ai: 'ataque', lvl: 1, cash: [400, 300], inc: [1, .9], par: [14, 19],
+  { t: 'Agua, luz y combustible', map: 'bocas', txt: 'La Flota Libre cambió de bando y ocupó la refinería. Quien controle las tres bocas del canal controla la guerra.', obj: 'Toma el cuartel enemigo', tip: 'Cada edificio da 40 de fondos por ronda. Con más edificios compras más.', goal: { k: 'hq', T: 25 }, foe: 'flota', ai: 'ataque', lvl: 1, cash: [400, 300], inc: [1, .8], par: [14, 19],
     units: [[0, 'soldado', 6, 14], [0, 'soldado', 8, 15], [0, 'tanque', 7, 14], [1, 'soldado', 6, 2], [1, 'soldado', 4, 1], [1, 'antiaereo', 5, 2]] },
-  { t: 'Convoy sin escalas', map: 'olmedo', txt: 'Los camiones con medicinas tienen que cruzar el canal hasta el cuartel del norte. El camino está minado de emboscadas.', obj: 'Lleva el convoy hasta el cuartel del norte en 16 rondas', tip: 'El convoy corre por carretera. No lo dejes al alcance de nadie al terminar tu turno.', goal: { k: 'escolta', at: [1, 1], T: 16 }, foe: 'flota', ai: 'guardia', lvl: 1, cash: [300, 0], inc: [1, 0], par: [9, 12],
+  { t: 'Convoy sin escalas', map: 'olmedo', txt: 'Los camiones con medicinas tienen que cruzar el canal hasta el cuartel del norte. El camino está minado de emboscadas.', obj: 'Lleva el convoy hasta el cuartel del norte en 16 rondas', tip: 'El convoy corre por carretera. No lo dejes al alcance de nadie al terminar tu turno.', goal: { k: 'escolta', at: [1, 1], T: 16 }, foe: 'flota', ai: 'guardia', lvl: 1, cash: [450, 0], inc: [1.1, 0], par: [9, 12],
     units: [[0, 'convoy', 10, 14], [0, 'tanque', 9, 13], [0, 'soldado', 10, 13], [0, 'helicoptero', 11, 14], [0, 'antiaereo', 9, 14], [1, 'soldado', 7, 9], [1, 'tanque', 5, 7], [1, 'antiaereo', 3, 6], [1, 'artilleria', 2, 4], [1, 'lancha', 7, 4], [1, 'soldado', 1, 3]], waves: [{ n: 4, u: ['helicoptero'], at: [3, 3] }, { n: 6, u: ['tanque', 'soldado'], at: [3, 1] }] },
   { t: 'El último mando', map: 'serena', txt: 'El fortín del Directorio está al fondo de la bahía. Si cae hoy, mañana el canal vuelve a ser de todos.', obj: 'Destruye el fortín enemigo en 22 rondas', tip: 'Artillería, destructor y bombardeo son lo mejor contra el fortín.', goal: { k: 'fortin', T: 22 }, ai: 'ataque', lvl: 2, cash: [500, 300], inc: [1.1, .9], par: [13, 17],
-    units: [[0, 'soldado', 4, 14], [0, 'tanque', 5, 14], [0, 'artilleria', 3, 14], [0, 'lancha', 11, 14], [1, 'bunker', 2, 1], [1, 'soldado', 3, 5], [1, 'tanque', 4, 4], [1, 'antiaereo', 3, 3], [1, 'lancha', 11, 3]] }
+    units: [[0, 'soldado', 4, 14], [0, 'tanque', 5, 14], [0, 'artilleria', 3, 14], [0, 'lancha', 11, 14], [1, 'bunker', 2, 1], [1, 'soldado', 3, 5], [1, 'tanque', 4, 4], [1, 'antiaereo', 4, 3], [1, 'lancha', 11, 3]] }
 ];
 function mission(i, up, fac) { const m = CAMP[i], M = board(m.map), g = { ...m.goal }; if (g.at) g.p = M.at(...g.at); return create({ map: m.map, goal: g, fac: [fac || 'istmo', m.foe || 'norte'], up: up || {}, cash: m.cash, inc: m.inc, bomb: m.bomb, only: m.only, units: m.units, waves: m.waves, own: (m.own || []).map(([c, r, s]) => [M.at(c, r), s]) }); }
-function battle(o) { const M = board(o.map), b = M.cells[M.hq[0]], mir = MAPS[o.map].sym === 'mir', f = (c, r) => mir ? [c, 16 - r] : [(r & 1 ? 11 : 12) - c, 16 - r], u = []; [['soldado', -1, -1], ['soldado', 1, -1], ['tanque', 0, -2]].forEach(([k, dc, dr]) => { let c = b.c + dc, r = b.r + dr; c = Math.max(0, Math.min(r & 1 ? 11 : 12, c)); u.push([0, k, c, r], [1, k, ...f(c, r)]); }); return create({ map: o.map, fac: o.fac, cash: [200, 280], inc: [1, o.inc || 1], units: u, goal: { k: 'hq', T: 20 } }); }
-const api = { U, KINDS, BUY, DMG, T, EDIF, FAC, MAPS, CAMP, BOMBA, RAD, SQ, COLS, ROWS, board, hd, create, clone, mover, round, reach, canStop, route, inRange, canFire, damage, preview, apply, why, renta, endPhase, resolve, hash, unitAt, byId, aiAttack, aiMove, mission, battle };
+function battle(o) { const M = board(o.map), b = M.cells[M.hq[0]], mir = MAPS[o.map].sym === 'mir', f = (c, r) => mir ? [c, 16 - r] : [(r & 1 ? 11 : 12) - c, 16 - r], u = []; [['soldado', -1, -1], ['soldado', 1, -1], ['tanque', 0, -2]].forEach(([k, dc, dr]) => { let c = b.c + dc, r = b.r + dr; c = Math.max(0, Math.min(r & 1 ? 11 : 12, c)); u.push([0, k, c, r], [1, k, ...f(c, r)]); }); return create({ map: o.map, fac: o.fac, cash: [200, 260], inc: [1, o.inc || 1], units: u, goal: { k: 'hq', T: 20 } }); }
+const api = { V, U, KINDS, BUY, DMG, T, EDIF, FAC, MAPS, CAMP, BOMBA, RAD, SQ, COLS, ROWS, board, hd, create, clone, mover, round, reach, canStop, route, inRange, canFire, damage, preview, apply, why, salida, debil, renta, endPhase, resolve, hash, unitAt, byId, aiAttack, aiMove, mission, battle };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.REG = api;
 })(typeof window !== 'undefined' ? window : globalThis);

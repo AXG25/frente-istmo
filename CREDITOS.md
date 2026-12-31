@@ -39,8 +39,13 @@ Licencia de las grabaciones originales:
 
 ## Programas
 
-- [three.js](https://threejs.org) 0.160.0, licencia MIT. Se carga desde jsDelivr.
+- [three.js](https://threejs.org) 0.160.0, licencia MIT (`public/lib/three.min.js`).
 - [ws](https://github.com/websockets/ws), licencia MIT.
+- [QR Code Generator for JavaScript](https://github.com/kazuhikoarase/qrcode-generator) de Kazuhiko Arase, licencia MIT (`public/qr.js`).
+
+## Tipos de letra
+
+- [Saira Semi Condensed](https://github.com/Omnibus-Type/Saira), Copyright 2016 The Saira Project Authors, y [Saira Stencil One](https://github.com/Omnibus-Type/Saira), Copyright 2019 The Saira Stencil Project Authors. Licencia SIL Open Font License 1.1; el texto está en `public/lib/OFL.txt`.
 
 ## Lo demás
 

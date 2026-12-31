@@ -26,7 +26,7 @@ let detail; function tex() { // textura de detalle: grano y manchas, multiplica 
 class Board {
   constructor(scene, S) {
     this.scene = scene; this.M = S.M; const L = this.L = LOOK[S.M.look], g = this.g = new T3.Group(); scene.add(g); this.u = new Map(); this.flags = new Map(); this.geoC = {}; this.fx = new FX(scene); this.time = 0;
-    this.col = S.fac.map(f => FAC[f].c); scene.fog = null;
+    this.col = S.fac.map(f => FAC[f].c); if (S.fac[0] === S.fac[1]) this.col[1] = '#a77be8'; /* mismo ejército en los dos bandos: el de arriba va en violeta */ scene.fog = null;
     { const c = document.createElement('canvas'); c.width = 4; c.height = 256; const x = c.getContext('2d'), q = x.createLinearGradient(0, 0, 0, 256); q.addColorStop(0, L.bg[0]); q.addColorStop(1, L.bg[1]); x.fillStyle = q; x.fillRect(0, 0, 4, 256); const t = new T3.CanvasTexture(c); t.colorSpace = T3.SRGBColorSpace; scene.background = this.bg = t; scene.environment = window.ENTORNO || null; }
     g.add(new T3.HemisphereLight(L.amb[0], L.amb[1], 1.55)); const s = this.sun = new T3.DirectionalLight(L.sun, 3.1); s.position.set(...L.sd); s.castShadow = true; s.shadow.mapSize.set(2048, 2048); Object.assign(s.shadow.camera, { left: -40, right: 40, top: 40, bottom: -40, near: 1, far: 140 }); s.shadow.bias = -.0008; s.shadow.normalBias = .04; g.add(s, s.target); const fill = new T3.DirectionalLight('#dfe9ee', .85); fill.position.set(CX * 20, 16, CZ * 20); g.add(fill);
     this.ground(); this.water(); this.grid(); this.props(S); this.tiles = {}; this.pal = S.fac.map(f => models(...[FAC[f].p[0], FAC[f].p[1], FAC[f].p[2]])); this.mat = acero(); this.sync(S, true);

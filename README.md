@@ -1,6 +1,6 @@
 # Frente Istmo
 
-Juego de estrategia militar por turnos para celular, en vertical, sobre un tablero de hexágonos. Tiene campaña de seis misiones, partida rápida contra la máquina y duelo en línea de dos jugadores.
+Juego de estrategia militar por turnos para celular, en vertical, sobre un tablero de hexágonos. Tiene campaña de seis misiones, batalla contra la máquina, duelo en línea y duelo de dos personas en el mismo celular.
 
 ## Cómo se juega
 
@@ -10,7 +10,12 @@ Cada ronda tiene tres pasos, y el color de la pantalla dice en cuál estás:
 2. **Atacar (rojo).** Eliges a quién dispara cada unidad. El cartel muestra el daño antes de disparar.
 3. **Rival.** Él mueve y ataca.
 
-Los soldados capturan depósitos, fábricas, aeródromos y puertos. Los edificios dan fondos, y los fondos compran unidades nuevas.
+Los soldados capturan depósitos, fábricas, aeródromos y puertos. Los edificios dan fondos, y los fondos compran unidades nuevas, que salen a una casilla libre de al lado. Al tocar cualquier tropa se ve contra qué es fuerte y contra qué es débil.
+
+## Invitar y jugar sin internet
+
+- **Invitar:** en Duelo en línea, Crear sala muestra un código QR. Quien lo escanea entra directo a la sala. También se puede enviar el enlace.
+- **Sin internet:** después de abrirlo una vez con conexión, el juego queda guardado en el celular. Funcionan la campaña, la batalla y "Dos en este celular". Cada despliegue se descarga solo la próxima vez que se abre con internet.
 
 ## Subirlo a EasyPanel
 
@@ -37,6 +42,11 @@ Abre http://localhost:3000
 - `public/batalla.js`: escenas de batalla
 - `public/juego.js`: controles, menús, fases y duelo en línea
 - `public/red.js`: conexión entre jugadores
+- `public/qr.js`: generador del código QR
+- `public/sw.js`: guarda el juego para usarlo sin internet
+- `public/lib/`: three.js y tipos de letra
 - `public/snd/`: sonidos
+
+Si cambian las reglas (`reglas.js`), sube en uno la constante `V`: así dos celulares con versiones distintas no entran a la misma sala.
 
 Los créditos y licencias están en [CREDITOS.md](CREDITOS.md).

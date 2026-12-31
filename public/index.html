@@ -8,8 +8,11 @@
 <meta name="theme-color" content="#1d241b">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Stencil+One&family=Saira+Semi+Condensed:wght@500;600;700&display=swap">
 <style>
+@font-face{font-family:"Saira Stencil One";src:url(lib/stencil-400.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Semi Condensed";font-weight:500;src:url(lib/saira-500.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Semi Condensed";font-weight:600;src:url(lib/saira-600.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Saira Semi Condensed";font-weight:700;src:url(lib/saira-700.woff2) format("woff2");font-display:swap}
 /* Acero pintado de campaña. El color de la fase tiñe marco, pasos y botón: azul al mover, rojo al atacar. */
 :root{--ink:#f4eed9;--dim:#bcc3ab;--fondo:#1d241b;--pl:rgba(38,46,35,.96);--pl2:#445040;--hueco:#161b14;--amb:#f3b73a;--mov:#2f8fdc;--ata:#d8432b;--riv:#7d8174;--osc:#171a14;--mio:#f08a24;--el:#4c8fd6;--fase:#7d8174;--ti:"Saira Stencil One","Arial Black",sans-serif;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -51,12 +54,12 @@ svg.i{width:30px;height:23px;fill:currentColor;display:block}img{display:block}
 @keyframes lado{from{transform:translateX(-40%);opacity:0}}
 #bot{position:relative;display:flex;flex-direction:column;gap:7px}
 #hint{align-self:center;max-width:430px;background:var(--ink);color:var(--osc);border-radius:4px;padding:10px 15px;font-size:17px;line-height:1.3;text-align:center;text-wrap:balance;font-weight:500}#hint b{font-weight:700}
-#info{background:var(--pl);border-radius:4px;padding:8px 12px 9px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;font-size:15px;line-height:1.3;font-weight:500}#info img{width:92px;height:69px;margin:-4px 0}#info strong{font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}#info strong i{font-style:normal;line-height:0}#info strong .pip{gap:2px}#info strong .pip s,#info strong .pip i{width:7px;height:13px}#info span{display:block;color:var(--dim)}#info>div:only-child{grid-column:1/3}
+#info{background:var(--pl);border-radius:4px;padding:8px 12px 9px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;font-size:15px;line-height:1.3;font-weight:500}#info img{width:92px;height:69px;margin:-4px 0}#info strong{font-size:20px;font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:8px}#info strong i{font-style:normal;line-height:0}#info strong .pip{gap:2px}#info strong .pip s,#info strong .pip i{width:7px;height:13px}#info span{display:block;color:var(--dim)}#info>div:only-child{grid-column:1/3}.fue b{color:#93dd80}.deb b{color:#ff9a86}.ata,#info .ata{color:#fff6dc;font-weight:600}.ata b{color:var(--amb)}.fue b,.deb b,.ata b{font-weight:700}
 .dat{grid-column:1/3;display:grid;grid-template-columns:repeat(5,auto);justify-content:space-between;gap:4px 10px;font-size:14px;line-height:1.2;border-top:1px solid var(--pl2);padding-top:6px}.dat em{font-style:normal;color:var(--dim)}.dat b{color:var(--ink);font-size:18px}.dat u{display:flex;gap:2px;margin-top:3px;text-decoration:none}.dat s,.dat i{width:8px;height:7px;background:var(--hueco);border-radius:1px}.dat s{background:var(--amb)}
 #buy{pointer-events:auto;background:var(--pl);border-radius:4px;padding:8px 12px 4px;max-height:52vh;overflow-y:auto}#buy h3{margin:0 0 4px;font:400 24px/1.1 var(--ti);display:flex;justify-content:space-between;align-items:baseline}#buy h3 small{font:700 17px "Saira Semi Condensed",sans-serif;color:var(--amb)}
-#buy button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:62px;text-align:left;border-top:1px solid var(--pl2);line-height:1.2}#buy img{width:76px;height:57px}#buy strong{font-size:18px}#buy small{display:block;font-size:14px;color:var(--dim);font-weight:500}#buy button b{font-size:21px;color:var(--amb)}#buy .no{opacity:.4}
+#buy button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:62px;text-align:left;border-top:1px solid var(--pl2);line-height:1.2}#buy img{width:76px;height:57px}#buy strong{font-size:18px}#buy small span{display:block;line-height:1.25}#buy small{display:block;font-size:14px;color:var(--dim);font-weight:500}#buy button>b{font-size:21px;color:var(--amb)}#buy .no{opacity:.4}
 #riel{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#riel::-webkit-scrollbar{display:none}
-#riel button{flex:0 0 62px;height:56px;background:var(--pl);border-radius:4px;position:relative;overflow:hidden;border-bottom:5px solid var(--fase)}#riel img{width:62px;height:46px;object-fit:contain}#riel b{position:absolute;right:3px;bottom:0;font-size:16px;line-height:1.1;text-shadow:0 0 4px #000,0 0 4px #000}#riel .ya{border-color:var(--pl2)}#riel .ya img{filter:grayscale(1) brightness(.6)}#riel .sel{outline:3px solid #fff;outline-offset:-3px}
+#riel button{flex:0 0 62px;height:56px;background:var(--pl);border-radius:4px;position:relative;overflow:hidden;border-bottom:5px solid var(--fase)}#riel img{width:62px;height:46px;object-fit:contain}#riel b{position:absolute;right:3px;bottom:0;font-size:16px;line-height:1.1;text-shadow:0 0 4px #000,0 0 4px #000}#riel .ya{border-color:var(--pl2)}#riel .ya img{filter:grayscale(1) brightness(.6)}#riel .sel{outline:3px solid #fff;outline-offset:-3px}#riel .bien{outline:3px solid #7ed069;outline-offset:-3px;background:#2c4a28}#riel .bien img{filter:none}
 #dock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px}
 .rd{min-width:66px;height:60px;padding:0 8px;border-radius:4px;background:var(--pl);font-size:14px;line-height:1.1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.rd svg{width:24px;height:22px;fill:currentColor}.rd small{font-size:14px}.rd:disabled{opacity:.45}.rd.on{background:var(--amb);color:var(--osc)}
 #fin{min-height:60px;border-radius:4px;background:var(--fase);color:#fff;font-size:22px;font-weight:700;line-height:1.1;padding:4px 12px;border-bottom:5px solid rgba(0,0,0,.28);transition:background .4s}#fin small{display:block;font-size:15px;font-weight:600;opacity:.92;margin-top:2px}#fin:disabled{background:var(--pl);color:var(--dim)}
@@ -108,8 +111,8 @@ h1{font:400 clamp(58px,19vw,104px)/.86 var(--ti);margin:0}h2{font:400 clamp(34px
 .orden{background:var(--amb);color:var(--osc);padding:11px 15px 13px;border-radius:4px;margin:0 0 14px;font-size:20px;font-weight:700;line-height:1.25}.orden b{display:block;font-size:15px;font-weight:600}
 .fas{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:5px}.fas li{padding:9px 14px 11px;border-radius:4px;font-weight:500;font-size:17px;line-height:1.35}.fas b{display:block;font:400 26px/1.1 var(--ti)}.fas .m{background:#1f6cab}.fas .a{background:#b23420}.fas .e{background:#565b50}
 input{width:100%;height:52px;border-radius:4px;border:2px solid var(--pl2);background:var(--hueco);padding:0 14px;font-size:18px;-webkit-user-select:text;user-select:text}
-.code{font:400 clamp(56px,18vw,88px)/1 var(--ti);letter-spacing:.08em;color:var(--amb);margin:8px 0;-webkit-user-select:text;user-select:text}
-.arm{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:11px;align-items:center;padding:8px 0;border-top:1px solid var(--pl2)}.arm img{width:92px;height:69px}.arm strong{font-size:19px}.arm span{display:block;font-size:15px;color:var(--dim);font-weight:500;line-height:1.3}.arm button{min-height:46px;padding:0 13px;border-radius:4px;background:var(--amb);color:var(--osc);font-weight:700}.arm button:disabled{background:var(--pl2);color:var(--dim)}
+.pasa{color:var(--f)}.qr{width:min(66vw,260px);margin:14px auto;border-radius:6px;overflow:hidden;line-height:0}.qr svg{width:100%;height:auto;display:block}.cod2{margin:16px 0 0}.qr~.code{margin:0 0 6px;font-size:44px}.code{font:400 clamp(56px,18vw,88px)/1 var(--ti);letter-spacing:.08em;color:var(--amb);margin:8px 0;-webkit-user-select:text;user-select:text}
+.arm{display:grid;grid-template-columns:92px minmax(0,1fr) auto;gap:11px;align-items:center;padding:8px 0;border-top:1px solid var(--pl2)}.arm img{width:92px;height:69px}.arm strong{font-size:19px}.arm span{display:block;font-size:15px;color:var(--dim);font-weight:500;line-height:1.3}.arm.vs{grid-template-columns:92px minmax(0,1fr)}h3.qq{font:400 24px/1.1 var(--ti);margin:20px 0 6px}.gap2{margin-top:12px}.arm button{min-height:46px;padding:0 13px;border-radius:4px;background:var(--amb);color:var(--osc);font-weight:700}.arm button:disabled{background:var(--pl2);color:var(--dim)}
 .res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.res div{background:var(--pl2);border-radius:4px;padding:9px 11px;font-size:16px;line-height:1.2}.res b{display:block;font-size:28px;font-variant-numeric:tabular-nums}
 .gap{height:14px}.dim{color:var(--dim)}b.or,h2.or{color:var(--amb)}.oro,.arm .oro{color:var(--amb);font-weight:700;font-size:20px}.res0{font-size:clamp(48px,15vw,76px)}.fin .st{font-size:46px}#carga{font-size:17px}
 </style>
@@ -117,11 +120,12 @@ input{width:100%;height:52px;border-radius:4px;border:2px solid var(--pl2);backg
 </div>
 <div id="gira">Pon el teléfono en vertical para jugar</div>
 
-<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="lib/three.min.js"></script>
 <script src="reglas.js"></script>
 <script src="modelos.js"></script>
 <script src="tablero.js"></script>
 <script src="batalla.js"></script>
+<script src="qr.js"></script>
 <script src="red.js"></script>
 <script src="juego.js"></script>
 </body>
