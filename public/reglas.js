@@ -2,7 +2,7 @@
 // Todo es determinista: con las mismas órdenes, los dos celulares llegan al mismo resultado.
 (function (root) {
 'use strict';
-const V = 4, COLS = 15, ROWS = 21, MC0 = (COLS - 1) / 2, MR0 = (ROWS - 1) / 2, RAD = 2.6, SQ = Math.sqrt(3);
+const V = 5, CUPO = 12, COLS = 15, ROWS = 21, MC0 = (COLS - 1) / 2, MR0 = (ROWS - 1) / 2, RAD = 2.6, SQ = Math.sqrt(3);
 // mov va en medios puntos: llano 2, carretera 1
 const U = {
   soldado:     { n: 'Soldados',    cost: 100, mov: 6,  med: 'pie',    r: [1, 1], cap: 1 },
@@ -104,8 +104,9 @@ function near(S, k, p, campo) { // casilla libre más cercana donde cabe; con ca
   const seen = new Set([p]), q = [p]; while (q.length) { const c = q.shift(); if ((tcost(k, S.M.cells[c].t) || U[k].med === 'fijo') && !unitAt(S, c) && !(campo && EDIF.includes(S.M.cells[c].t))) return c; for (const n of S.M.cells[c].n) if (!seen.has(n)) { seen.add(n); q.push(n); } } return p;
 }
 function add(S, s, k, p) { const u = { id: S.nid++, s, k, p, hp: 10, mv: 0, fr: 0, xp: 0 }; S.units.push(u); return u; }
-const copia = u => u.car ? { ...u, car: u.car.map(c => ({ ...c })) } : { ...u };
-const tropas = (S, s) => S.units.reduce((a, u) => a + (u.s === s ? 1 + (u.car ? u.car.length : 0) : 0), 0);
+const copia = u => u.car ? { ...u, car: u.car.map(copia) } : { ...u };
+const tropas = (S, s) => S.units.reduce((a, u) => a + (u.s === s ? 1 : 0), 0); // las que van dentro de un transporte no cuentan para el cupo
+const suma = (u, f) => f(u) + (u.car || []).reduce((a, c) => a + suma(c, f), 0); // la unidad con todo lo que lleva, aunque su carga también lleve
 const clone = S => ({ ...S, units: S.units.map(copia), own: S.own.slice(), cap: { ...S.cap }, cash: S.cash.slice(), cd: S.cd.slice(), waves: S.waves.slice(), lost: S.lost.slice(), kills: S.kills.slice(), over: S.over && { ...S.over } });
 const mover = S => S.n % 2, round = S => (S.n >> 1) + 1;
 
@@ -128,7 +129,7 @@ function damage(S, a, t, from, hp, back) {
   const pct = 100 + Math.min(3, help) * 10 + Math.min(3, a.xp) * 8 + lv * 10 + fb; return Math.max(1, Math.round(base * (hp ?? a.hp) * pct * (100 - def) * (back ? 7 : 10) / 1e6));
 }
 function preview(S, a, t) { const d = Math.min(t.hp, damage(S, a, t, a.p)), left = t.hp - d, c = left > 0 && hd(S.M, a.p, t.p) === 1 && inRange(S, t, a) && !(U[t.k].quieta) ? Math.min(a.hp, damage(S, t, a, t.p, left, true)) : 0; return [d, c]; }
-function hit(S, u, d, ev) { u.hp -= d; if (u.hp <= 0) { u.hp = 0; S.units = S.units.filter(o => o !== u); const n = 1 + (u.car ? u.car.length : 0); S.lost[u.s] += n; S.kills[1 - u.s] += n; if (S.cap[u.p] === u.id) delete S.cap[u.p]; ev.push(['muere', u.id, u.p, u.k, u.s, n - 1]); } }
+function hit(S, u, d, ev) { u.hp -= d; if (u.hp <= 0) { u.hp = 0; S.units = S.units.filter(o => o !== u); const n = suma(u, () => 1); S.lost[u.s] += n; S.kills[1 - u.s] += n; if (S.cap[u.p] === u.id) delete S.cap[u.p]; ev.push(['muere', u.id, u.p, u.k, u.s, n - 1]); } }
 
 // Órdenes. Devuelve los sucesos para animar, o null si no es válida.
 // ataque: ['a',unidad,objetivo] ['p',casilla]   movimiento: ['m',unidad,casilla] ['b',tipo,casilla] ['s',unidad,transporte] ['d',transporte,puesto,casilla]
@@ -137,8 +138,8 @@ function apply(S, s, c) {
   if (c[0] === 'a' && !mvp) { const a = byId(S, c[1]), t = byId(S, c[2]); if (!a || !t || a.s !== s || t.s === s || !canFire(S, a) || !inRange(S, a, t)) return null; const [d, b] = preview(S, a, t); a.fr = 1; ev.push(['ataca', a.id, t.id, d, b, a.p, t.p]); hit(S, t, d, ev); if (!t.hp) a.xp++; if (b) { hit(S, a, b, ev); if (!a.hp) t.xp++; } return ev; }
   if (c[0] === 'p' && !mvp) { const o = S.M.cells[c[1]]; if (!o || S.cd[s] > 0 || !S.bomb[s]) return null; S.cd[s] = BOMBA.cd; const z = [o.i, ...o.n], h = []; for (const p of z) { const t = unitAt(S, p); if (t && t.s !== s && U[t.k].med !== 'aire') h.push([t, p === o.i ? BOMBA.d + 1 : BOMBA.d - 1]); } ev.push(['bomba', o.i, h.map(([t, d]) => [t.id, d])]); h.forEach(([t, d]) => hit(S, t, Math.min(t.hp, d), ev)); return ev; }
   if (c[0] === 'm' && mvp) { const u = byId(S, c[1]); if (!u || u.s !== s || u.mv || !S.M.cells[c[2]] || c[2] === u.p) return null; const R = reach(S, u); if (!R.has(c[2]) || !canStop(S, u, c[2])) return null; const w = route(R, c[2]); if (S.cap[u.p] === u.id) delete S.cap[u.p]; u.p = c[2]; u.mv = 1; return [['mueve', u.id, w]]; }
-  if (c[0] === 's' && mvp) { const u = byId(S, c[1]), t = byId(S, c[2]), w = sube(S, u, t); if (!u || u.s !== s || !w) return null; if (S.cap[u.p] === u.id) delete S.cap[u.p]; S.units = S.units.filter(o => o !== u); (t.car = t.car || []).push({ id: u.id, s, k: u.k, hp: u.hp, xp: u.xp }); return [['sube', u.id, t.id, w]]; }
-  if (c[0] === 'd' && mvp) { const t = byId(S, c[1]); if (!t || t.s !== s || !bajadas(S, t, c[2]).includes(c[3])) return null; const [q] = t.car.splice(c[2], 1), u = { id: q.id, s, k: q.k, p: c[3], hp: q.hp, mv: 1, fr: 0, xp: q.xp }; S.units.push(u); return [['baja', t.id, u.id, c[3]]]; }
+  if (c[0] === 's' && mvp) { const u = byId(S, c[1]), t = byId(S, c[2]), w = sube(S, u, t); if (!u || u.s !== s || !w) return null; if (S.cap[u.p] === u.id) delete S.cap[u.p]; S.units = S.units.filter(o => o !== u); const q = { id: u.id, s, k: u.k, hp: u.hp, xp: u.xp }; if (u.car && u.car.length) q.car = u.car; (t.car = t.car || []).push(q); return [['sube', u.id, t.id, w]]; }
+  if (c[0] === 'd' && mvp) { const t = byId(S, c[1]); if (!t || t.s !== s || !bajadas(S, t, c[2]).includes(c[3])) return null; const [q] = t.car.splice(c[2], 1), u = { id: q.id, s, k: q.k, p: c[3], hp: q.hp, mv: 1, fr: 0, xp: q.xp }; if (q.car) u.car = q.car; S.units.push(u); return [['baja', t.id, u.id, c[3]]]; }
   if (c[0] === 'b' && mvp) { const o = S.M.cells[c[2]]; if (!BUY.includes(c[1]) || !o || why(S, s, c[1], c[2])) return null; S.cash[s] -= U[c[1]].cost; const q = salida(S, s, c[1], c[2]), u = add(S, s, c[1], q); u.mv = 1; u.de = c[2]; return [['llega', u.id, q, c[2]]]; }
   return null;
 }
@@ -150,7 +151,7 @@ function bajadas(S, t, i) { const q = t && t.car && t.car[i]; return q ? S.M.cel
 function salida(S, s, k, p) { const M = S.M; let b = -1, bv = 1e9; for (const n of M.cells[p].n) { const t = M.cells[n].t, c = tcost(k, t); if (!c || EDIF.includes(t) || unitAt(S, n)) continue; const v = c * 2 + hd(M, n, M.hq[1 - s]) + n * (s ? -1 : 1) * 1e-4; if (v < bv) { bv = v; b = n; } } return b; }
 // qué tropas le pegan más duro a esta, de mejor a peor
 function debil(k, only) { const L = BUY.filter(o => o !== k && DMG[o][k] > 0 && (!only || only.includes(o))).sort((a, b) => DMG[b][k] - DMG[a][k] || BUY.indexOf(a) - BUY.indexOf(b)), d = o => DMG[o][k], r = L.filter((o, i) => d(o) >= 7 ? i < 3 : d(o) >= 6 && i < 2); return r.length ? r : L.filter(o => d(o) === d(L[0])).slice(0, 3); }
-function why(S, s, k, p) { const o = S.M.cells[p]; if (S.own[p] !== s || !T[o.t].hace || !T[o.t].hace.includes(k)) return 'no'; if (S.only && s === 0 && !S.only.includes(k)) return 'bloqueada'; const e = unitAt(S, p); if (e && e.s !== s) return 'sitiado'; if (S.units.some(u => u.s === s && u.de === p)) return 'turno'; if (tropas(S, s) >= 12) return 'cupo'; if (S.cash[s] < U[k].cost) return 'fondos'; return salida(S, s, k, p) < 0 ? 'salida' : ''; }
+function why(S, s, k, p) { const o = S.M.cells[p]; if (S.own[p] !== s || !T[o.t].hace || !T[o.t].hace.includes(k)) return 'no'; if (S.only && s === 0 && !S.only.includes(k)) return 'bloqueada'; const e = unitAt(S, p); if (e && e.s !== s) return 'sitiado'; if (S.units.some(u => u.s === s && u.de === p)) return 'turno'; if (tropas(S, s) >= CUPO) return 'cupo'; if (S.cash[s] < U[k].cost) return 'fondos'; return salida(S, s, k, p) < 0 ? 'salida' : ''; }
 const renta = (S, s) => Math.round((FIJO + RENTA * S.own.filter(o => o === s).length) * S.inc[s] / 10) * 10;
 
 // cierra la fase: capturas, renta y reparación del que mueve después
@@ -165,7 +166,7 @@ function endPhase(S) {
   goals(S, rd); if (S.over) ev.push(['fin']); return ev;
 }
 function goals(S, rd) {
-  const g = S.goal, a = S.units.filter(u => u.s === 0), b = S.units.filter(u => u.s === 1), cnt = s => S.own.filter(o => o === s).length * 100 + S.units.reduce((a, u) => a + (u.s === s ? U[u.k].cost * u.hp / 10 + (u.car || []).reduce((b, c) => b + U[c.k].cost * c.hp / 10, 0) : 0), 0), fin = (w, y) => { if (!S.over) S.over = { w, y }; }, late = g.T && rd > g.T;
+  const g = S.goal, a = S.units.filter(u => u.s === 0), b = S.units.filter(u => u.s === 1), cnt = s => S.own.filter(o => o === s).length * 100 + S.units.reduce((a, u) => a + (u.s === s ? suma(u, c => U[c.k].cost * c.hp / 10) : 0), 0), fin = (w, y) => { if (!S.over) S.over = { w, y }; }, late = g.T && rd > g.T;
   if (S.own[S.M.hq[0]] === 1) fin(1, 'Tomaron tu cuartel'); if (!a.filter(u => u.k !== 'convoy').length && (S.cash[0] < 100 || !S.inc[0])) fin(1, 'Te quedaste sin unidades');
   if (g.k === 'hq') { if (S.own[S.M.hq[1]] === 0) fin(0, 'Tomaste el cuartel enemigo'); if (!b.length && S.cash[1] < 100) fin(0, 'El enemigo quedó sin unidades'); if (late) { const x = cnt(0), y = cnt(1); fin(x >= y ? 0 : 1, 'Fin de las ' + g.T + ' rondas: cuentan edificios y tropas en pie'); } }
   else if (g.k === 'tomar') { if (S.M.cells.filter(o => o.t === 'c' && S.own[o.i] === 0).length >= g.c) fin(0, 'Capturaste los depósitos'); }
@@ -177,7 +178,7 @@ function goals(S, rd) {
 }
 // los dos resuelven igual: primero los ataques, luego los movimientos
 function resolve(B, atk, mov) { const S = clone(B), m = mover(S), ea = [], em = []; for (const c of (atk || []).slice(0, 20)) { const e = apply(S, 1 - m, c); if (e) ea.push(...e); } for (const c of (mov || []).slice(0, 30)) { const e = apply(S, m, c); if (e) em.push(...e); } const ee = endPhase(S); return { S, ea, em, ee }; }
-const hash = S => { let h = 7; const f = v => h = (h * 31 + (v | 0) + 11) % 1000003; f(S.n); S.units.forEach(u => { f(u.id); f(u.p); f(u.hp); f(u.xp); if (u.car) u.car.forEach(c => { f(c.id); f(c.hp); }); }); S.own.forEach(f); f(S.cash[0]); f(S.cash[1]); return h; };
+const hash = S => { let h = 7; const f = v => h = (h * 31 + (v | 0) + 11) % 1000003, g = c => { f(c.id); f(c.hp); if (c.car) c.car.forEach(g); }; f(S.n); S.units.forEach(u => { f(u.id); f(u.p); f(u.hp); f(u.xp); if (u.car) u.car.forEach(g); }); S.own.forEach(f); f(S.cash[0]); f(S.cash[1]); return h; };
 
 // ---------- IA ----------
 function aiAttack(S, s, lvl, emit) {
@@ -257,6 +258,6 @@ const CAMP = [
 ];
 function mission(i, up, fac) { const m = CAMP[i], M = board(m.map), g = { ...m.goal }; if (g.at) g.p = M.at(...g.at); return create({ map: m.map, goal: g, fac: [fac || 'istmo', m.foe || 'norte'], up: up || {}, cash: m.cash, inc: m.inc, bomb: m.bomb, only: m.only, units: m.units, waves: m.waves, own: (m.own || []).map(([c, r, s]) => [M.at(c, r), s]) }); }
 function battle(o) { const M = board(o.map), b = M.cells[M.hq[0]], f = M.otra, u = []; [['soldado', -1, -1], ['soldado', 1, -1], ['tanque', 0, -2]].forEach(([k, dc, dr]) => { let c = b.c + dc, r = b.r + dr; c = Math.max(0, Math.min(r & 1 ? COLS - 2 : COLS - 1, c)); u.push([0, k, c, r], [1, k, ...f(c, r)]); }); return create({ map: o.map, fac: o.fac, cash: [200, 100], inc: [1, o.inc || 1], units: u, goal: { k: 'hq', T: 20 } }); }
-const api = { V, U, KINDS, BUY, DMG, T, EDIF, FAC, MAPS, CAMP, BOMBA, RAD, SQ, COLS, ROWS, MC0, MR0, board, nomT, tropas, sube, bajadas, hd, create, clone, mover, round, reach, canStop, route, inRange, canFire, damage, preview, apply, why, salida, debil, renta, endPhase, resolve, hash, unitAt, byId, aiAttack, aiMove, mission, battle };
+const api = { V, CUPO, suma, U, KINDS, BUY, DMG, T, EDIF, FAC, MAPS, CAMP, BOMBA, RAD, SQ, COLS, ROWS, MC0, MR0, board, nomT, tropas, sube, bajadas, hd, create, clone, mover, round, reach, canStop, route, inRange, canFire, damage, preview, apply, why, salida, debil, renta, endPhase, resolve, hash, unitAt, byId, aiAttack, aiMove, mission, battle };
 if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.REG = api;
 })(typeof window !== 'undefined' ? window : globalThis);
