@@ -18,9 +18,9 @@ Los soldados capturan depósitos, fábricas, aeródromos y puertos. Los edificio
 
 - **Transporte** y **carguero** llevan una tropa de soldados, por tierra y por aire.
 - **Barcaza** lleva dos tropas de tierra, incluidos tanques, por agua. También puede llevar un transporte con sus soldados adentro.
+- Para subir una tropa, tócala y luego toca el transporte con borde verde. Para bajarla, toca el transporte y elige Bajar. Si destruyen el transporte, se pierde lo que lleva.
 
 Cada bando puede tener hasta 12 tropas en el mapa. Las que van dentro de un transporte no cuentan.
-- Para subir una tropa, tócala y luego toca el transporte con borde verde. Para bajarla, toca el transporte y elige Bajar. Si destruyen el transporte, se pierde lo que lleva.
 
 ### Reloj del duelo
 
