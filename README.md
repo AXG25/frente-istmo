@@ -20,6 +20,12 @@ Los soldados capturan depósitos, fábricas, aeródromos y puertos. Los edificio
 - **Barcaza** lleva dos tropas de tierra, incluidos tanques, por agua.
 - Para subir una tropa, tócala y luego toca el transporte con borde verde. Para bajarla, toca el transporte y elige Bajar. Si destruyen el transporte, se pierde lo que lleva.
 
+### Reloj del duelo
+
+En los duelos, en línea o en el mismo celular, cada jugador tiene un minuto para mover y otro para atacar. Arriba se ve cuánto le queda a cada uno. Si se acaba, el turno pasa con lo que ya se ordenó. El reloj se detiene mientras se ve una batalla propia. En línea, si el rival deja de responder después de que se le acaba el tiempo, aparece la opción de ganar por tiempo.
+
+La X cierra los avisos y la descripción de la tropa sin perder la selección.
+
 Si una tropa tapa a otra, toca su número o toca dos veces el mismo punto para pasar a la de atrás.
 
 ## Invitar y jugar sin internet

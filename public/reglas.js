@@ -2,7 +2,7 @@
 // Todo es determinista: con las mismas órdenes, los dos celulares llegan al mismo resultado.
 (function (root) {
 'use strict';
-const V = 3, COLS = 15, ROWS = 21, MC0 = (COLS - 1) / 2, MR0 = (ROWS - 1) / 2, RAD = 2.6, SQ = Math.sqrt(3);
+const V = 4, COLS = 15, ROWS = 21, MC0 = (COLS - 1) / 2, MR0 = (ROWS - 1) / 2, RAD = 2.6, SQ = Math.sqrt(3);
 // mov va en medios puntos: llano 2, carretera 1
 const U = {
   soldado:     { n: 'Soldados',    cost: 100, mov: 6,  med: 'pie',    r: [1, 1], cap: 1 },
